@@ -14,10 +14,6 @@
 
 namespace
 {
-    const juce::Colour accentColour  (0xFFD8A657);
-    const juce::Colour textColour    (0xFFC6C7D0);
-    const juce::Colour dimTextColour (0xFF7C7D88);
-
     juce::String formatHz (float hz)
     {
         if (hz >= 10000.0f) return juce::String (hz / 1000.0f, 1) + " kHz";
@@ -64,6 +60,7 @@ public:
         const auto& curve = owner.getCurve();
         const bool on = owner.isEffectOn();
         const float vis = on ? 1.0f : 0.45f;
+        const auto& sk = prism::skin::get (owner.christmasSkin);
 
         const float w = bounds.getWidth();
         const float h = bounds.getHeight();
@@ -71,7 +68,7 @@ public:
         //----------------------------------------------------------------------
         // 网格
         //----------------------------------------------------------------------
-        g.setColour (juce::Colour (0x14FFFFFF).withMultipliedAlpha (vis));
+        g.setColour (sk.grid.withMultipliedAlpha (vis));
 
         for (double hz : { 20.0, 50.0, 100.0, 200.0, 500.0, 1000.0, 2000.0, 5000.0, 10000.0, 20000.0 })
             g.drawVerticalLine ((int) xForHz (hz), 0.0f, h);
@@ -88,13 +85,13 @@ public:
             const float x1 = xForHz (curve.bandHighHz);
             const float bw = juce::jmax (1.0f, x1 - x0);
 
-            juce::ColourGradient band (accentColour.withAlpha (0.17f * vis), 0.0f, 0.0f,
-                                       accentColour.withAlpha (0.03f * vis), 0.0f, h, false);
+            juce::ColourGradient band (sk.accent2.withAlpha (0.17f * vis), 0.0f, 0.0f,
+                                       sk.accent2.withAlpha (0.03f * vis), 0.0f, h, false);
             g.setGradientFill (band);
             g.fillRect (juce::Rectangle<float> (x0, 0.0f, bw, h));
 
             const float dashes[] = { 5.0f, 5.0f };
-            g.setColour (accentColour.withAlpha (0.55f * vis));
+            g.setColour (sk.accent2.withAlpha (0.55f * vis));
             g.drawDashedLine ({ x0, 0.0f, x0, h }, dashes, 2, 1.0f);
             g.drawDashedLine ({ x1, 0.0f, x1, h }, dashes, 2, 1.0f);
         }
@@ -105,10 +102,10 @@ public:
         {
             const float xc = xForHz (owner.getCentreHz());
 
-            g.setColour (juce::Colour (0x40FFFFFF).withMultipliedAlpha (vis));
+            g.setColour (sk.centreLine.withMultipliedAlpha (vis));
             g.fillRect (xc - 0.5f, 0.0f, 1.0f, h);
 
-            g.setColour (accentColour.withAlpha (0.55f * vis));
+            g.setColour (sk.accent.withAlpha (0.55f * vis));
             g.fillEllipse (xc - 2.0f, -1.0f, 4.0f, 4.0f);
         }
 
@@ -133,16 +130,16 @@ public:
             filled.lineTo (0.0f, h);
             filled.closeSubPath();
 
-            juce::ColourGradient fill (accentColour.withAlpha (0.26f * vis), 0.0f, 0.0f,
-                                       accentColour.withAlpha (0.02f * vis), 0.0f, h, false);
+            juce::ColourGradient fill (sk.accent.withAlpha (0.26f * vis), 0.0f, 0.0f,
+                                       sk.accent.withAlpha (0.02f * vis), 0.0f, h, false);
             g.setGradientFill (fill);
             g.fillPath (filled);
 
-            g.setColour (accentColour.withAlpha (0.10f * vis));
+            g.setColour (sk.accent.withAlpha (0.10f * vis));
             g.strokePath (path, juce::PathStrokeType (6.0f, juce::PathStrokeType::curved,
                                                       juce::PathStrokeType::rounded));
 
-            g.setColour (accentColour.withAlpha (0.95f * vis));
+            g.setColour (sk.accent.withAlpha (0.95f * vis));
             g.strokePath (path, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved,
                                                       juce::PathStrokeType::rounded));
 
@@ -162,7 +159,7 @@ public:
                                     + formatHz (peakHz) + juce::String::fromUTF8 (" · ") + formatMs (curve.peakMs)
                                     + (clipped ? juce::String::fromUTF8 ("  ↑ 超出轴") : juce::String());
 
-            g.setColour ((clipped ? juce::Colour (0xFFE8896B) : accentColour).withAlpha (0.9f * vis));
+            g.setColour ((clipped ? sk.clipColour : sk.accent).withAlpha (0.9f * vis));
             g.setFont (prismFont (12.0f));
             g.drawText (peakText, (int) (w - 290.0f), 6, 284, 16, juce::Justification::centredRight);
 
@@ -172,10 +169,10 @@ public:
                 const auto hint = juce::String::fromUTF8 ("Q 偏大（过阻尼）：延迟堆在低频端，Q 降到 0.1 附近峰才回到中心");
                 const juce::Rectangle<float> hintArea (6.0f, h - 30.0f, w - 12.0f, 20.0f);
 
-                g.setColour (juce::Colour (0xB014171E).withMultipliedAlpha (vis));
+                g.setColour (sk.hintBg.withMultipliedAlpha (vis));
                 g.fillRoundedRectangle (hintArea, 4.0f);
 
-                g.setColour (accentColour.withAlpha (0.75f * vis));
+                g.setColour (sk.accent.withAlpha (0.75f * vis));
                 g.setFont (prismFont (11.5f));
                 g.drawFittedText (hint, hintArea.toNearestInt().reduced (7, 0),
                                   juce::Justification::centredLeft, 1);
@@ -187,14 +184,14 @@ public:
         //----------------------------------------------------------------------
         if (curve.stages <= 0)
         {
-            g.setColour (dimTextColour);
+            g.setColour (sk.dimText);
             g.setFont (prismFont (14.0f));
             g.drawText (juce::String::fromUTF8 ("0 级：旁通，没有任何频率被拖慢"),
                         bounds.reduced (10.0f).toNearestInt(), juce::Justification::centred);
         }
         else if (! on)
         {
-            g.setColour (dimTextColour);
+            g.setColour (sk.dimText);
             g.setFont (prismFont (14.0f));
             g.drawText (juce::String::fromUTF8 ("总开关关闭：正在直通，下列曲线暂时不生效"),
                         bounds.reduced (10.0f).toNearestInt(), juce::Justification::centred);
@@ -216,10 +213,10 @@ public:
 
             const float y = yForMs (delay);
 
-            g.setColour (juce::Colour (0x55FFFFFF));
+            g.setColour (sk.hoverLine);
             g.drawVerticalLine ((int) x, 0.0f, h);
 
-            g.setColour (accentColour);
+            g.setColour (sk.accent);
             g.fillEllipse (x - 3.5f, y - 3.5f, 7.0f, 7.0f);
 
             const auto text = formatHz ((float) hz) + juce::String::fromUTF8 ("  ·  ")
@@ -236,13 +233,13 @@ public:
             const float boxX = juce::jlimit (0.0f, juce::jmax (0.0f, w - boxW), x + 12.0f);
             const float boxY = juce::jlimit (0.0f, juce::jmax (0.0f, h - boxH), y - boxH - 12.0f);
 
-            g.setColour (juce::Colour (0xF014171E));
+            g.setColour (sk.tooltipBg);
             g.fillRoundedRectangle (boxX, boxY, boxW, boxH, 5.0f);
 
-            g.setColour (accentColour.withAlpha (0.55f));
+            g.setColour (sk.accent.withAlpha (0.55f));
             g.drawRoundedRectangle (boxX + 0.5f, boxY + 0.5f, boxW - 1.0f, boxH - 1.0f, 5.0f, 1.0f);
 
-            g.setColour (juce::Colour (0xFFEDEDF2));
+            g.setColour (sk.tooltipText);
             g.setFont (font);
             g.drawText (text, (int) (boxX + 9.0f), (int) boxY, tw + 2, (int) boxH,
                         juce::Justification::centredLeft);
@@ -285,8 +282,9 @@ private:
 };
 
 //==============================================================================
-FrequencyViewComponent::FrequencyViewComponent (PrismProcessor& processorToUse)
+FrequencyViewComponent::FrequencyViewComponent (PrismProcessor& processorToUse, bool christmas)
     : processor (processorToUse),
+      christmasSkin (christmas),
       spectrum (processorToUse)
 {
     spectrum.setMinimalStyle (true);
@@ -298,10 +296,6 @@ FrequencyViewComponent::FrequencyViewComponent (PrismProcessor& processorToUse)
     pinButton.setComponentID ("prismFreqViewPin");
     pinButton.setClickingTogglesState (true);
     pinButton.setToggleState (false, juce::dontSendNotification);
-    pinButton.setColour (juce::TextButton::buttonColourId,   juce::Colour (0xFF1C2028));
-    pinButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0x33D8A657));
-    pinButton.setColour (juce::TextButton::textColourOffId,  juce::Colour (0xFF8A8B96));
-    pinButton.setColour (juce::TextButton::textColourOnId,   juce::Colour (0xFFE8C07A));
     pinButton.setTooltip (juce::String::fromUTF8 ("置顶：窗口始终盖在宿主 FX 窗口上面"));
     pinButton.onClick = [this]
     {
@@ -319,12 +313,9 @@ FrequencyViewComponent::FrequencyViewComponent (PrismProcessor& processorToUse)
     axisLockButton.setComponentID ("prismFreqViewAxisLock");
     axisLockButton.setClickingTogglesState (true);
     axisLockButton.setToggleState (processor.axisMaxMs.load() > 0.0f, juce::dontSendNotification);
-    axisLockButton.setColour (juce::TextButton::buttonColourId,   juce::Colour (0xFF1C2028));
-    axisLockButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0x33D8A657));
-    axisLockButton.setColour (juce::TextButton::textColourOffId,  juce::Colour (0xFF8A8B96));
-    axisLockButton.setColour (juce::TextButton::textColourOnId,   juce::Colour (0xFFE8C07A));
     axisLockButton.setTooltip (juce::String::fromUTF8 ("开启：把延迟轴上限锁在当前值，不同 Q / 强度下的曲线高度可以直接对比；关闭：恢复自动缩放"));
     axisLockButton.onClick = [this] { toggleAxisLock(); };
+    applySkinColours();
     addAndMakeVisible (axisLockButton);
 
     curveLayer = std::make_unique<CurveLayer> (*this);
@@ -338,6 +329,38 @@ FrequencyViewComponent::FrequencyViewComponent (PrismProcessor& processorToUse)
 
 //==============================================================================
 FrequencyViewComponent::~FrequencyViewComponent() = default;
+
+//==============================================================================
+void FrequencyViewComponent::applySkinColours()
+{
+    const auto& sk = prism::skin::get (christmasSkin);
+
+    auto style = [&sk] (juce::TextButton& button)
+    {
+        button.setColour (juce::TextButton::buttonColourId,   sk.freqButtonBg);
+        button.setColour (juce::TextButton::buttonOnColourId, sk.freqButtonOnTint);
+        button.setColour (juce::TextButton::textColourOffId,  sk.freqButtonTextOff);
+        button.setColour (juce::TextButton::textColourOnId,   sk.freqButtonTextOn);
+    };
+
+    style (pinButton);
+    style (axisLockButton);
+}
+
+//==============================================================================
+void FrequencyViewComponent::setChristmasSkin (bool shouldUseChristmas)
+{
+    if (christmasSkin == shouldUseChristmas)
+        return;
+
+    christmasSkin = shouldUseChristmas;
+    applySkinColours();
+
+    if (curveLayer != nullptr)
+        curveLayer->repaint();
+
+    repaint();
+}
 
 //==============================================================================
 void FrequencyViewComponent::toggleAxisLock()
@@ -508,23 +531,24 @@ void FrequencyViewComponent::paint (juce::Graphics& g)
 {
 
     const auto bounds = getLocalBounds().toFloat();
+    const auto& sk = prism::skin::get (christmasSkin);
 
     //--------------------------------------------------------------------------
     // 底色
     //--------------------------------------------------------------------------
-    g.setGradientFill (juce::ColourGradient (juce::Colour (0xFF080A0F), 0.0f, 0.0f,
-                                             juce::Colour (0xFF141821), 0.0f, bounds.getHeight(), false));
+    g.setGradientFill (juce::ColourGradient (sk.bgTop, 0.0f, 0.0f,
+                                             sk.freqBgBottom, 0.0f, bounds.getHeight(), false));
     g.fillAll();
 
     //--------------------------------------------------------------------------
     // 顶栏
     //--------------------------------------------------------------------------
-    g.setColour (juce::Colour (0xFFE8E8EE));
+    g.setColour (sk.title);
     g.setFont (prismFont (24.0f, juce::Font::bold));
-    g.drawText (juce::String::fromUTF8 ("频率视图"),
-                juce::Rectangle<int> (22, 12, 160, 32), juce::Justification::centredLeft);
+    g.drawText (juce::String::fromUTF8 (christmasSkin ? "频率视图  ·  圣诞版" : "频率视图"),
+                juce::Rectangle<int> (22, 12, 260, 32), juce::Justification::centredLeft);
 
-    g.setColour (textColour);
+    g.setColour (sk.text);
     g.setFont (prismFont (13.5f));
     {
         // 右侧依次是：信息文字 · 固定轴 · 置顶
@@ -536,7 +560,7 @@ void FrequencyViewComponent::paint (juce::Graphics& g)
                     juce::Justification::centredRight);
     }
 
-    g.setColour (dimTextColour);
+    g.setColour (sk.dimText);
     g.setFont (prismFont (12.5f));
     g.drawText (juce::String::fromUTF8 ("全通链的群延迟 —— 它不改任何频段的音量，只把中心频率附近「跑慢」一点"),
                 juce::Rectangle<int> (22, 46, juce::jmax (120, (int) bounds.getWidth() - 44), 18),
@@ -547,7 +571,7 @@ void FrequencyViewComponent::paint (juce::Graphics& g)
     //--------------------------------------------------------------------------
     // 画布底
     //--------------------------------------------------------------------------
-    g.setColour (juce::Colour (0xFF0B0E14));
+    g.setColour (sk.plotBg);
     g.fillRect (plot);
 
     //--------------------------------------------------------------------------
@@ -562,7 +586,7 @@ void FrequencyViewComponent::paint (juce::Graphics& g)
         const float ms = peak * (1.0f - (float) i / 4.0f);
         const float y = plot.getY() + plot.getHeight() * (float) i / 4.0f;
 
-        g.setColour (i == 0 ? accentColour.withAlpha (0.75f) : dimTextColour);
+        g.setColour (i == 0 ? sk.accent.withAlpha (0.75f) : sk.dimText);
         g.drawText (formatMs (ms),
                     juce::Rectangle<float> (10.0f, y - 8.0f, plot.getX() - 20.0f, 16.0f),
                     juce::Justification::centredRight);
@@ -575,7 +599,7 @@ void FrequencyViewComponent::paint (juce::Graphics& g)
     {
         const float x = plot.getX() + logPosition (hz) * plot.getWidth();
 
-        g.setColour (dimTextColour);
+        g.setColour (sk.dimText);
         g.drawText (formatAxisHz (hz),
                     juce::Rectangle<float> (x - 20.0f, plot.getBottom() + 4.0f, 40.0f, 16.0f),
                     juce::Justification::centred);
@@ -589,22 +613,22 @@ void FrequencyViewComponent::paint (juce::Graphics& g)
     if (curve.bandValid)
         bandText = formatHz (curve.bandLowHz) + juce::String::fromUTF8 (" – ") + formatHz (curve.bandHighHz);
 
-    g.setColour (dimTextColour.withAlpha (0.85f));
+    g.setColour (sk.dimText.withAlpha (0.85f));
     g.setFont (prismFont (11.5f));
     g.drawText (juce::String::fromUTF8 ("阴影 = 群延迟 ≥ 峰值 25% 的频段：") + bandText,
                 juce::Rectangle<int> (22, (int) bounds.getHeight() - 26, juce::jmax (120, (int) bounds.getWidth() - 44), 16),
                 juce::Justification::centredLeft);
 
-    g.setColour (dimTextColour.withAlpha (0.55f));
+    g.setColour (sk.dimText.withAlpha (0.55f));
     g.drawText (juce::String::fromUTF8 ("鼠标移到曲线上读数 · 背景是实时输出频谱（全通不改幅度，频谱看着几乎不变是正常的）"),
                 juce::Rectangle<int> (22, (int) bounds.getHeight() - 13, juce::jmax (120, (int) bounds.getWidth() - 44), 14),
                 juce::Justification::centredLeft);
 }
 
 //==============================================================================
-FrequencyViewWindow::FrequencyViewWindow (PrismProcessor& processorToUse)
+FrequencyViewWindow::FrequencyViewWindow (PrismProcessor& processorToUse, bool christmas)
     : DocumentWindow (juce::String::fromUTF8 ("棱镜 · 频率视图"),
-                      juce::Colour (0xFF0B0D12),
+                      prism::skin::get (christmas).windowBg,
                       DocumentWindow::closeButton)
 {
     setUsingNativeTitleBar (true);
@@ -614,11 +638,20 @@ FrequencyViewWindow::FrequencyViewWindow (PrismProcessor& processorToUse)
     // 不用全局置顶：那会盖住 FL / REAPER 自己的确认对话框，点到都点不着。
     // 改成"宿主插件窗口的附属窗口"（见 setHostWindow），行为跟插件窗口一致。
 
-    viewComponent = new FrequencyViewComponent (processorToUse);
+    viewComponent = new FrequencyViewComponent (processorToUse, christmas);
     setContentOwned (viewComponent, true);
 
     centreWithSize (920, 560);
     setVisible (true);
+}
+
+//==============================================================================
+void FrequencyViewWindow::setChristmasSkin (bool shouldUseChristmas)
+{
+    setColour (juce::ResizableWindow::backgroundColourId, prism::skin::get (shouldUseChristmas).windowBg);
+
+    if (viewComponent != nullptr)
+        viewComponent->setChristmasSkin (shouldUseChristmas);
 }
 
 //==============================================================================

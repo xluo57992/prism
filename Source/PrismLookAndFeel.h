@@ -1,7 +1,9 @@
-﻿#pragma once
+#pragma once
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <juce_graphics/juce_graphics.h>
+
+#include "PrismSkin.h"
 
 //==============================================================================
 // 界面统一字体：微软雅黑（Windows 自带，覆盖全部中文字形）
@@ -22,6 +24,12 @@ public:
     {
         setColour (juce::ResizableWindow::backgroundColourId, juce::Colour (0xFF151518));
     }
+
+    //--------------------------------------------------------------------------
+    // 皮肤：圣诞版只换绘制颜色，不改控件几何与交互
+    //--------------------------------------------------------------------------
+    void setChristmas (bool shouldUseChristmas) noexcept { christmas = shouldUseChristmas; }
+    bool isChristmas() const noexcept { return christmas; }
 
     //--------------------------------------------------------------------------
     // 字体：全部走中文字体
@@ -60,6 +68,7 @@ public:
         const bool hovered = slider.isMouseOver();
         const bool dragging = slider.isMouseButtonDown (true);
         const auto accent = slider.findColour (juce::Slider::rotarySliderFillColourId);
+        const auto& sk = prism::skin::get (christmas);
 
         // 拖动光晕（径向渐变，边缘自然消失，不用一个硬边圆）
         if (dragging)
@@ -74,7 +83,7 @@ public:
         juce::Path bg;
         bg.addCentredArc (centre.x, centre.y, ringRadius, ringRadius, 0.0f,
                           rotaryStartAngle, rotaryEndAngle, 48);
-        g.setColour (juce::Colour (0xFF2B2B31));
+        g.setColour (sk.knobTrack);
         g.strokePath (bg, juce::PathStrokeType (arcWidth, juce::PathStrokeType::curved,
                                                 juce::PathStrokeType::rounded));
 
@@ -93,8 +102,8 @@ public:
         {
             const auto light = centre.translated (-bodyRadius * 0.34f, -bodyRadius * 0.40f);
 
-            juce::ColourGradient body (juce::Colour (0xFF4E4E58), light,
-                                       juce::Colour (0xFF141418), centre.translated (bodyRadius * 0.30f, bodyRadius * 0.55f),
+            juce::ColourGradient body (sk.knobBodyLight, light,
+                                       sk.knobBodyDark, centre.translated (bodyRadius * 0.30f, bodyRadius * 0.55f),
                                        false);
             g.setGradientFill (body);
             g.fillEllipse (centre.x - bodyRadius, centre.y - bodyRadius,
@@ -108,14 +117,14 @@ public:
             hl.addCentredArc (centre.x, centre.y, hlR, hlR, 0.0f,
                               -juce::MathConstants<float>::pi * 0.62f,
                               -juce::MathConstants<float>::pi * 0.08f, 24);
-            g.setColour (juce::Colour (0x30FFFFFF));
+            g.setColour (sk.knobHighlight);
             g.strokePath (hl, juce::PathStrokeType (juce::jmax (1.5f, bodyRadius * 0.10f),
                                                     juce::PathStrokeType::curved,
                                                     juce::PathStrokeType::rounded));
         }
 
         // 描边
-        g.setColour (hovered ? juce::Colour (0xFF7A7A84) : juce::Colour (0xFF303038));
+        g.setColour (hovered ? sk.knobBorderHover : sk.knobBorder);
         g.drawEllipse (centre.x - bodyRadius, centre.y - bodyRadius,
                        bodyRadius * 2.0f, bodyRadius * 2.0f, 1.2f);
 
@@ -124,7 +133,7 @@ public:
         const auto tip  = centre.getPointOnCircumference (bodyRadius * 0.82f, angle);
         const auto root = centre.getPointOnCircumference (bodyRadius * 0.06f, angle);
 
-        g.setColour (juce::Colour (0xFFEDEDF2));
+        g.setColour (sk.knobPointer);
         g.drawLine ({ root, tip }, pointerWidth);
     }
 
@@ -134,8 +143,9 @@ public:
     {
         const auto bounds = button.getLocalBounds().toFloat().reduced (0.5f);
         const bool on = button.getToggleState();
+        const auto& sk = prism::skin::get (christmas);
 
-        juce::Colour fill = on ? juce::Colour (0xFF3B3B44) : juce::Colour (0xFF202026);
+        juce::Colour fill = on ? sk.buttonOn : sk.buttonOff;
 
         if (shouldDrawButtonAsDown)
             fill = fill.brighter (0.12f);
@@ -144,9 +154,12 @@ public:
 
         g.setColour (fill);
         g.fillRoundedRectangle (bounds, 5.0f);
-        g.setColour (on ? juce::Colour (0xFF9AA6B8) : juce::Colour (0xFF3E3E47));
+        g.setColour (on ? sk.buttonBorderOn : sk.buttonBorderOff);
         g.drawRoundedRectangle (bounds, 5.0f, 1.0f);
     }
+
+private:
+    bool christmas = false;
 };
 
 //==============================================================================

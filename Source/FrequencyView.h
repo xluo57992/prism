@@ -4,6 +4,7 @@
 
 #include "SpectrumDisplay.h"
 #include "DispersionCurve.h"
+#include "PrismSkin.h"
 
 class PrismProcessor;
 
@@ -19,11 +20,15 @@ class PrismProcessor;
 class FrequencyViewComponent final : public juce::Component, private juce::Timer
 {
 public:
-    explicit FrequencyViewComponent (PrismProcessor& processorToUse);
+    explicit FrequencyViewComponent (PrismProcessor& processorToUse,
+                                     bool christmas = prism::skin::defaultChristmas());
     ~FrequencyViewComponent() override;
 
     void paint (juce::Graphics&) override;
     void resized() override;
+
+    // 跟随编辑器切换皮肤
+    void setChristmasSkin (bool shouldUseChristmas);
 
     //--- 给曲线层 / 测试用的只读访问 ------------------------------------------
     const dispersion::Curve& getCurve() const noexcept { return curve; }
@@ -43,10 +48,12 @@ private:
     void updateFromParams (bool force);
     juce::Rectangle<float> plotArea() const;
     juce::String headerInfo() const;
+    void applySkinColours();
 
     static float rawParam (PrismProcessor& p, const char* id, float fallback);
 
     PrismProcessor& processor;
+    bool christmasSkin = true;
     SpectrumDisplay spectrum;
     std::unique_ptr<CurveLayer> curveLayer;
 
@@ -81,11 +88,15 @@ private:
 class FrequencyViewWindow final : public juce::DocumentWindow
 {
 public:
-    explicit FrequencyViewWindow (PrismProcessor& processorToUse);
+    explicit FrequencyViewWindow (PrismProcessor& processorToUse,
+                                  bool christmas = prism::skin::defaultChristmas());
 
     // 把这个窗口挂成宿主插件窗口的附属窗口（Windows：owner 关系）。
     // 效果：跟着插件窗口一起显示/隐藏，盖在插件窗口上面，但不会盖住宿主的对话框。
     void setHostWindow (juce::Component& hostComponent);
+
+    // 跟随编辑器切换皮肤
+    void setChristmasSkin (bool shouldUseChristmas);
 
     void closeButtonPressed() override { setVisible (false); }
 

@@ -78,7 +78,33 @@ Q=0.5（默认）时它是这个样子的 —— 群延迟峰不在 1 kHz，而�
 - **混音**决定光谱浓度
 - **输出电平**驱动光束亮度与入射光斑大小
 
-右上角「关于」里有一个实时频谱（FFT 2048，对数频率轴）。
+### 圣诞皮肤（默认开启）
+
+打开右上角「关于」，面板右上角有一个「圣诞皮肤」开关，默认按下；也可以用环境变量 `PRISM_SKIN=classic`（或 `off` / `0`）强制从原版界面启动。
+
+- 配色换成松林深绿 + 香槟金 + 蔓越莓红；主界面、频率视图和「关于」面板一起换色
+- 棱镜变成一棵玻璃圣诞树：顶端金色五角星，两条斜边挂红 / 金 / 薄荷绿 / 暖白小彩灯，玻璃里悬着彩球；出射光谱从松绿经琥珀金过渡到蔓越莓红
+- 背景是**动态飘雪**：112 片小雪花 + 9 团虚化雪雾 + 6 片六角雪晶，分别以不同速度缓缓下落、左右摇摆，雪晶还会慢慢自转；界面隐藏或切回原版皮肤时动画暂停，不空转重绘
+- **树顶星星可以点**：鼠标移上去会变亮、变大并出现手型光标；点一下星星会转一圈并弹跳，闪出两圈光环和三十颗四角星屑，彩灯跟着闪烁，旁边飘出 "Merry Christmas" 再淡出；可以连续点
+- 只改界面：不改 DSP、参数、旁通和音频行为；点一下「关于」面板里的「圣诞皮肤」立即回到原版配色
+
+![圣诞皮肤](docs/ui-christmas.png)
+
+飘雪推进到 2.6 秒时的一帧（对比主图可见雪花、雪晶的位置已经变化）：
+
+![动态飘雪 2.6 秒时的一帧](docs/ui-christmas-snow.png)
+
+点击树顶星星后约 0.2 秒的一帧（星星旋转弹跳、光环扩散、四角星屑、彩灯余闪和问候语）：
+
+![点击树顶星星的互动效果](docs/ui-christmas-star.png)
+
+圣诞版配色同时覆盖了频率视图（蔓越莓红受影响频段 + 香槟金群延迟曲线）：
+
+![圣诞皮肤 · 频率视图](docs/ui-christmas-frequency-view.png)
+
+「关于」面板里除了实时频谱（FFT 2048，对数频率轴），右上角就是「圣诞皮肤」开关：
+
+![圣诞皮肤 · 关于面板](docs/ui-christmas-about.png)
 
 ## 编译
 
@@ -104,12 +130,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1 -JuceDir D
 
 | 目标 | 路径 |
 |---|---|
-| VST3 | `build/Prism_artefacts/Release/VST3/Prism.vst3` |
-| Standalone | `build/Prism_artefacts/Release/Standalone/Prism.exe` |
+| VST3 | `build/Prism_artefacts/Release/VST3/Prism Xmas.vst3` |
+| Standalone | `build/Prism_artefacts/Release/Standalone/Prism Xmas.exe` |
 | DSP 自检 | `build/PrismSelfTest.exe` |
 | 界面回归 | `build/PrismEditorProbe.exe` |
 
-装到 DAW：把 `Prism.vst3` 复制到 `C:\Program Files\Common Files\VST3\`，或在 DAW 里把构建目录加进插件扫描路径。
+> 圣诞版换了产品名和插件代码（`Prism Xmas` / `Pxms`），这样 DAW 会把它当成一个全新的插件来扫描，
+> 不会和旧版 `Prism.vst3` / `Prism1.vst3` 的显示名或插件 ID 撞车。
+
+装到 DAW：把 `Prism Xmas.vst3` 复制到 `C:\Program Files\Common Files\VST3\`，或在 DAW 里把构建目录加进插件扫描路径。
 
 ## 测试
 

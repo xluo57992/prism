@@ -187,6 +187,72 @@ int main()
     }
 
     //--------------------------------------------------------------------------
+    // 「圣诞」皮肤按钮：切换皮肤 / 装饰不能改动任何音频参数
+    //--------------------------------------------------------------------------
+    {
+        PrismEditor editor (processor);
+
+        if (auto* mm = juce::MessageManager::getInstance())
+            mm->runDispatchLoopUntil (200);
+
+        auto* button = findByID (editor, "prismSkinButton");
+
+        if (button == nullptr)
+        {
+            std::printf ("[FAIL] 找不到「圣诞」按钮\n");
+            return 1;
+        }
+
+        float beforeSkin[numParams] {};
+
+        for (int i = 0; i < numParams; ++i)
+            beforeSkin[i] = readParam (processor, ids[i]);
+
+        bool startState = false;
+        bool afterOffState = true;
+        bool afterOnState = false;
+
+        if (auto* b = dynamic_cast<juce::Button*> (button))
+        {
+            startState = b->getToggleState();
+
+            editor.setChristmasSkin (false);
+
+            if (auto* mm2 = juce::MessageManager::getInstance())
+                mm2->runDispatchLoopUntil (120);
+
+            afterOffState = b->getToggleState();
+
+            editor.setChristmasSkin (true);
+
+            if (auto* mm3 = juce::MessageManager::getInstance())
+                mm3->runDispatchLoopUntil (120);
+
+            afterOnState = b->getToggleState();
+        }
+
+        if (afterOffState || ! afterOnState)
+        {
+            std::printf ("[FAIL] 皮肤按钮状态没有跟随切换：start=%d off=%d on=%d\n",
+                         (int) startState, (int) afterOffState, (int) afterOnState);
+            return 1;
+        }
+
+        for (int i = 0; i < numParams; ++i)
+        {
+            const float now = readParam (processor, ids[i]);
+
+            if (std::abs (now - beforeSkin[i]) > 1.0e-4f)
+            {
+                std::printf ("[FAIL] 切换皮肤改动了 %s: %.4f -> %.4f\n", ids[i], beforeSkin[i], now);
+                return 1;
+            }
+        }
+
+        std::printf ("=== PASS: 「圣诞」按钮可切换皮肤，不改动任何参数 ===\n");
+    }
+
+    //--------------------------------------------------------------------------
     // 「关于」按钮：点一下必须真的把面板弹出来（可见 + 有尺寸）
     //--------------------------------------------------------------------------
     {
@@ -223,7 +289,21 @@ int main()
                              (panel != nullptr && panel->isVisible()) ? "是" : "否");
 
                 if (panel != nullptr && panel->isVisible())
+                {
                     overlay = panel;
+
+                    // 渲染关于面板截图，供 docs / 人工核对
+                    const auto aboutSnap = editor.createComponentSnapshot (editor.getLocalBounds(), true, 1.5f);
+                    juce::File aboutFile ("ui-about.png");
+                    aboutFile.deleteFile();
+
+                    if (auto stream = std::unique_ptr<juce::FileOutputStream> (aboutFile.createOutputStream()))
+                    {
+                        juce::PNGImageFormat png;
+                        png.writeImageToStream (aboutSnap, *stream);
+                        std::printf ("[visual] 关于面板 -> %s\n", aboutFile.getFullPathName().toRawUTF8());
+                    }
+                }
             }
         }
 
@@ -529,6 +609,77 @@ int main()
             juce::PNGImageFormat png;
             png.writeImageToStream (snap, *stream);
             std::printf ("[visual] %5d Hz -> %s\n", (int) freqHz, outFile.getFullPathName().toRawUTF8());
+        }
+    }
+
+    //--------------------------------------------------------------------------
+    // 渲染圣诞顶星点击动画的一帧（docs 用图）：点击后约 0.18 秒
+    //   强制切到圣诞皮肤，确保即使 PRISM_SKIN=classic 的运行也能出这张图
+    //--------------------------------------------------------------------------
+    {
+        PrismProcessor fx;
+        fx.prepareToPlay (48000.0, 512);
+
+        if (auto* prm = fx.parameters.getParameter (PrismProcessor::pIntensity))
+            prm->setValueNotifyingHost (prm->convertTo0to1 (0.35f));
+
+        PrismEditor editor (fx);
+        editor.setSize (600, 600);
+        editor.setChristmasSkin (true);
+
+        if (auto* mm = juce::MessageManager::getInstance())
+            mm->runDispatchLoopUntil (200);
+
+        editor.triggerStarBurst();
+
+        if (auto* mm = juce::MessageManager::getInstance())
+            mm->runDispatchLoopUntil (180);
+
+        const auto starSnap = editor.createComponentSnapshot (editor.getLocalBounds(), true, 1.5f);
+
+        juce::File starFile ("ui-christmas-star.png");
+        starFile.deleteFile();
+
+        if (auto stream = std::unique_ptr<juce::FileOutputStream> (starFile.createOutputStream()))
+        {
+            juce::PNGImageFormat png;
+            png.writeImageToStream (starSnap, *stream);
+            std::printf ("[visual] 星星点击动画 -> %s\n", starFile.getFullPathName().toRawUTF8());
+        }
+    }
+
+    //--------------------------------------------------------------------------
+    // 渲染动态飘雪推进到 2.6 秒时的一帧（docs 用图，和 0 秒的主界面图对比可见位置变化）
+    //--------------------------------------------------------------------------
+    {
+        PrismProcessor fx;
+        fx.prepareToPlay (48000.0, 512);
+
+        if (auto* prm = fx.parameters.getParameter (PrismProcessor::pIntensity))
+            prm->setValueNotifyingHost (prm->convertTo0to1 (0.35f));
+
+        PrismEditor editor (fx);
+        editor.setSize (600, 600);
+        editor.setChristmasSkin (true);
+
+        if (auto* mm = juce::MessageManager::getInstance())
+            mm->runDispatchLoopUntil (200);
+
+        editor.setSnowTimeForPreview (2.6f);
+
+        if (auto* mm = juce::MessageManager::getInstance())
+            mm->runDispatchLoopUntil (40);
+
+        const auto snowSnap = editor.createComponentSnapshot (editor.getLocalBounds(), true, 1.5f);
+
+        juce::File snowFile ("ui-christmas-snow.png");
+        snowFile.deleteFile();
+
+        if (auto stream = std::unique_ptr<juce::FileOutputStream> (snowFile.createOutputStream()))
+        {
+            juce::PNGImageFormat png;
+            png.writeImageToStream (snowSnap, *stream);
+            std::printf ("[visual] 动态飘雪 2.6s -> %s\n", snowFile.getFullPathName().toRawUTF8());
         }
     }
 

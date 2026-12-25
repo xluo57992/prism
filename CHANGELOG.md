@@ -3,6 +3,19 @@
 仓库保留完整提交历史，每个版本都打了 tag、并在 GitHub Releases 里放了对应的 VST3 包。
 这一页只是把「改了什么、为什么改」按版本整理成能直接读的记录。
 
+## v1.2.0 — 2026-12-25
+
+- 圣诞皮肤正式版：把主界面右上角的「圣诞」开关移进「关于」面板（面板右上角「圣诞皮肤」），顶栏恢复为「频率视图 / 总开关 / 关于」三个按钮，主界面更干净
+- 新增圣诞皮肤（默认开启）：松林深绿 + 香槟金 + 蔓越莓红配色，覆盖主界面、频率视图、关于面板
+- 主界面的棱镜换上节日装扮：顶点金色五角星、斜边红 / 金 / 绿 / 暖白小彩灯、玻璃里的彩球、静态飘雪，以及从松绿经琥珀金到蔓越莓红的出射光谱
+- 右上角新增「圣诞」开关（`prismSkinButton`）：只切换界面，不改任何音频参数；环境变量 `PRISM_SKIN=classic` / `off` / `0` 可从原版界面启动
+- 界面回归新增：切换皮肤按钮不改动任何参数
+- 全部改动只在界面层：`PrismSkin.h` 统一调色板，`PrismEditor` / `FrequencyView` / `AboutOverlay` / `PrismLookAndFeel` 按皮肤取色；DSP 与参数未改
+- 换产品名 / 插件代码：`Prism Xmas`（`PLUGIN_CODE` = `Pxms`），VST3 包名 `Prism Xmas.vst3`，Standalone 为 `Prism Xmas.exe`；旧版 `Prism` 的工程和实例不受影响
+- 顶星互动：悬停变亮变大 + 手型光标（不显示文字提示）；左键点击触发星星旋转弹跳、两圈扩散光环、30 颗四角星屑、彩灯余闪和 "Merry Christmas" 淡入淡出（约 2.8 秒，可连点；切回原版皮肤时自动停止）
+- 动态飘雪：把原来的静态雪点改成按时间推进的动画——112 片小雪花、9 团虚化雪雾和 6 片自转的六角雪晶，速度 / 透明度 / 摆动相位各不相同；界面隐藏或切回原版时暂停推进与重绘
+- 修复 REAPER 闪退：Ninja 对中文 MSVC 的 `showIncludes` 依赖记录为空，改头文件后 `PrismProcessor.cpp` 不会重编，仍用旧 `sizeof(PrismEditor)` 分配对象而 `PrismEditor.cpp` 按新布局写入，触发宿主堆损坏（`0xC0000374`）；`tools/build.ps1` 现在每次构建强制重编项目自身的 Source/tools 对象（JUCE 模块仍走缓存），并保存为 UTF-8 with BOM；所有项目对象已全量重编，REAPER 打开 `rain111-consolidated` 稳定运行
+
 ## v1.1.4 — 2026-11-16
 
 - 修复：VST3 分类只有 `Fx`，宿主（FL Studio / Bitwig）的插件信息里 Category 没有子类型。

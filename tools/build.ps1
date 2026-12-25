@@ -1,4 +1,4 @@
-# Prism 构建脚本（Windows / MSVC / Ninja）
+﻿# Prism 构建脚本（Windows / MSVC / Ninja）
 #
 # 用法：
 #   powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\build.ps1
@@ -41,6 +41,17 @@ Write-Host "CMake : $cmake"
 $buildDir = Join-Path $root 'build'
 if ($Clean -and (Test-Path $buildDir)) { Remove-Item $buildDir -Recurse -Force }
 
+# Ninja + 中文 MSVC 的 showIncludes 前缀编码对不上（.ninja_deps 里 #deps 0），
+# 改了头文件后 Ninja 不会重编依赖它的 .cpp —— 曾导致 PrismProcessor.cpp 用旧的
+# sizeof(PrismEditor) 分配对象、而 PrismEditor.cpp 按新布局写入，在 REAPER 里堆损坏闪退。
+# 因此每次构建都强制重编项目自己的 .cpp（JUCE 模块对象保持缓存，不重编）。
+foreach ($sourceDir in @('Source', 'tools')) {
+    $projectObjectPattern = '\\CMakeFiles\\Prism[^\\]*\\' + $sourceDir + '\\'
+    Get-ChildItem -Path (Join-Path $buildDir 'CMakeFiles') -Recurse -Depth 2 -Filter '*.obj' -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match $projectObjectPattern } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+}
+
 $juceArg = if ($JuceDir) { "-DJUCE_DIR=`"$JuceDir`"" } else { '' }
 
 $bat = Join-Path $env:TEMP 'prism_build.bat'
@@ -63,7 +74,7 @@ Write-Host ""
 Write-Host "=== artefacts ===" -ForegroundColor Green
 Get-ChildItem $buildDir -Recurse -Filter '*.vst3' -ErrorAction SilentlyContinue |
     ForEach-Object { Write-Host ("VST3 : " + $_.FullName) }
-Get-ChildItem $buildDir -Recurse -Filter 'Prism.exe' -ErrorAction SilentlyContinue |
+Get-ChildItem $buildDir -Recurse -Filter 'Prism Xmas.exe' -ErrorAction SilentlyContinue |
     ForEach-Object { Write-Host ("Standalone : " + $_.FullName) }
 Get-ChildItem $buildDir -Recurse -Filter 'PrismSelfTest.exe' -ErrorAction SilentlyContinue |
     ForEach-Object { Write-Host ("SelfTest : " + $_.FullName) }

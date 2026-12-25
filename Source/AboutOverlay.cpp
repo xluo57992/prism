@@ -10,63 +10,101 @@
 #define PRISM_VERSION_STR JucePlugin_VersionString
 
 //==============================================================================
-AboutOverlay::AboutOverlay (PrismProcessor& processorToUse)
-    : spectrum (processorToUse)
+AboutOverlay::AboutOverlay (PrismProcessor& processorToUse, bool christmas)
+    : spectrum (processorToUse),
+      christmasSkin (christmas)
 {
     closeButton.setButtonText (juce::String::fromUTF8 ("✕"));
     closeButton.setTooltip (juce::String::fromUTF8 ("关闭"));
     closeButton.onClick = [this] { setVisible (false); };
     closeButton.setColour (juce::TextButton::buttonColourId, juce::Colour (0x33FFFFFF));
     closeButton.setColour (juce::TextButton::buttonOnColourId, juce::Colour (0x55FFFFFF));
-    closeButton.setColour (juce::TextButton::textColourOffId, juce::Colour (0xFFE8E8EE));
-    closeButton.setColour (juce::TextButton::textColourOnId, juce::Colour (0xFFFFFFFF));
     addAndMakeVisible (closeButton);
 
+    // 圣诞皮肤开关：从主界面右上角移进「关于」面板，避免占用顶栏
+    skinButton.setButtonText (juce::String::fromUTF8 ("圣诞皮肤"));
+    skinButton.setComponentID ("prismSkinButton");
+    skinButton.setClickingTogglesState (true);
+    skinButton.setToggleState (christmasSkin, juce::dontSendNotification);
+    skinButton.setTooltip (juce::String::fromUTF8 ("圣诞皮肤：开 = 松林金红配色、星顶圣诞树与飘雪；关 = 原版棱镜。不改变声音。"));
+    skinButton.onClick = [this]
+    {
+        if (onSkinToggle != nullptr)
+            onSkinToggle();
+    };
+    addAndMakeVisible (skinButton);
+
+    applyButtonColours();
     addAndMakeVisible (spectrum);
+}
+
+//==============================================================================
+void AboutOverlay::applyButtonColours()
+{
+    const auto& sk = prism::skin::get (christmasSkin);
+
+    closeButton.setColour (juce::TextButton::textColourOffId, sk.buttonText);
+    closeButton.setColour (juce::TextButton::textColourOnId, sk.buttonTextOn);
+
+    skinButton.setColour (juce::TextButton::textColourOffId, sk.buttonText);
+    skinButton.setColour (juce::TextButton::textColourOnId, sk.buttonTextOn);
+    skinButton.setToggleState (christmasSkin, juce::dontSendNotification);
+}
+
+//==============================================================================
+void AboutOverlay::setChristmasSkin (bool shouldUseChristmas)
+{
+    if (christmasSkin == shouldUseChristmas)
+        return;
+
+    christmasSkin = shouldUseChristmas;
+    applyButtonColours();
+    repaint();
 }
 
 //==============================================================================
 void AboutOverlay::paint (juce::Graphics& g)
 {
     const auto bounds = getLocalBounds().toFloat();
+    const auto& sk = prism::skin::get (christmasSkin);
 
-    // 外圈柔光，让面板"浮"在照片上
+    // 外圈柔光，让面板"浮"在背景上
     {
-        juce::ColourGradient glow (juce::Colour (0x88000000), bounds.getCentre(),
-                                   juce::Colour (0x00000000), bounds.getCentre().translated (0.0f, bounds.getHeight() * 0.62f), true);
+        juce::ColourGradient glow (sk.aboutGlow, bounds.getCentre(),
+                                   sk.aboutGlow.withAlpha (0.0f), bounds.getCentre().translated (0.0f, bounds.getHeight() * 0.62f), true);
         g.setGradientFill (glow);
         g.fillRoundedRectangle (bounds.expanded (18.0f), 22.0f);
     }
 
-    // 半透明面板本体：能透出一点照片，但不能透到影响读字
-    g.setColour (juce::Colour (0xEA141418));
+    // 半透明面板本体：能透出一点背景，但不能透到影响读字
+    g.setColour (sk.aboutPanel);
     g.fillRoundedRectangle (bounds, 14.0f);
 
-    g.setColour (juce::Colour (0x40D8A657));
+    g.setColour (sk.aboutBorder);
     g.drawRoundedRectangle (bounds.reduced (0.5f), 14.0f, 1.2f);
 
     //--------------------------------------------------------------------------
     // 标题
     //--------------------------------------------------------------------------
-    g.setColour (juce::Colour (0xFFEDEDF2));
+    g.setColour (sk.title);
     g.setFont (juce::Font (juce::FontOptions ("Microsoft YaHei UI", 26.0f, juce::Font::bold)));
     g.drawText (juce::String::fromUTF8 ("关于"),
                 juce::Rectangle<float> (54.0f, 12.0f, 120.0f, 30.0f),
                 juce::Justification::centredLeft);
 
-    g.setColour (juce::Colour (0xFF8A8B96));
+    g.setColour (sk.aboutSubtitle);
     g.setFont (juce::Font (juce::FontOptions ("Microsoft YaHei UI", 14.0f, juce::Font::plain)));
     g.drawText (juce::String::fromUTF8 ("PRISM  ·  ALL-PASS DISPERSION  ·  v" PRISM_VERSION_STR),
                 juce::Rectangle<float> (128.0f, 18.0f, 300.0f, 22.0f),
                 juce::Justification::centredLeft);
 
     //--------------------------------------------------------------------------
-    // 正文（占位，之后替换成真正的关于内容）
+    // 正文
     //--------------------------------------------------------------------------
     const auto bodyArea = juce::Rectangle<float> (24.0f, 56.0f, bounds.getWidth() - 48.0f,
                                                   bounds.getHeight() - 56.0f - 150.0f);
 
-    g.setColour (juce::Colour (0xCCB9BAC2));
+    g.setColour (sk.aboutBody);
     g.setFont (juce::Font (juce::FontOptions ("Microsoft YaHei UI", 15.0f, juce::Font::plain)));
 
     g.drawFittedText (juce::String::fromUTF8 (
@@ -80,6 +118,7 @@ void AboutOverlay::paint (juce::Graphics& g)
                           "双击旋钮复位　·　Ctrl / Alt + 拖动精细调节\n"
                           "右上角「总开关」旁通：射线会收回棱镜\n"
                           "右上角「频率视图」：另开窗口看群延迟分布\n"
+                          "本面板右上角「圣诞皮肤」：切换圣诞皮肤 / 原版界面\n"
                           "\n"
                           "Yunshu_TSK　·　v" PRISM_VERSION_STR "　·　2026　·　GPLv3 开源\n"
                           "space.bilibili.com/1394063758\n"
@@ -91,7 +130,7 @@ void AboutOverlay::paint (juce::Graphics& g)
     //--------------------------------------------------------------------------
     // 频谱区标题
     //--------------------------------------------------------------------------
-    g.setColour (juce::Colour (0xFF8A8B96));
+    g.setColour (sk.aboutSubtitle);
     g.setFont (juce::Font (juce::FontOptions ("Microsoft YaHei UI", 13.5f, juce::Font::plain)));
     g.drawText (juce::String::fromUTF8 ("FREQUENCY SPECTRUM  ·  输出"),
                 juce::Rectangle<float> (24.0f, bounds.getHeight() - 152.0f, 300.0f, 18.0f),
@@ -102,6 +141,7 @@ void AboutOverlay::paint (juce::Graphics& g)
 void AboutOverlay::resized()
 {
     closeButton.setBounds (12, 10, 30, 28);
+    skinButton.setBounds (getWidth() - 12 - 96, 10, 96, 28);
 
     spectrum.setBounds (20, getHeight() - 150, getWidth() - 40, 132);
 }

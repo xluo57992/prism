@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Prism VERSION 1.1.4 LANGUAGES C CXX)
+project(Prism VERSION 1.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -37,9 +37,9 @@ endif()
 juce_add_plugin(Prism
     COMPANY_NAME             "Yunshu_TSK"
     PLUGIN_MANUFACTURER_CODE Ynsu
-    PLUGIN_CODE              Prsm
+    PLUGIN_CODE              Pxms
     FORMATS                  VST3 Standalone
-    PRODUCT_NAME             "Prism"
+    PRODUCT_NAME             "Prism Xmas"
     DESCRIPTION              "All-pass phase dispersion"
     IS_SYNTH                 FALSE
     NEEDS_MIDI_INPUT         FALSE
@@ -105,6 +105,9 @@ add_executable(PrismEditorProbe
     Source/AboutOverlay.cpp)
 
 target_compile_options(PrismEditorProbe PRIVATE /utf-8)
+
+# 让「关于」面板截图显示真实版本号，而不是 "dev"
+target_compile_definitions(PrismEditorProbe PRIVATE JucePlugin_VersionString="${PROJECT_VERSION}")
 
 # 需要 runDispatchLoopUntil 来派发异步消息（ComboBox 的 onChange 就是异步的）
 target_compile_definitions(PrismEditorProbe PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1)
